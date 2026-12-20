@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuestLedger Pro — Interactive Unity Quest Engine Playground</title>
+<style>
+  :root {
+    --bg: #0f141b;
+    --panel: #161d27;
+    --panel-alt: #1c2533;
+    --border: #2a3648;
+    --text: #e6edf3;
+    --muted: #8b9bb0;
+    --amber: #e59a32;
+    --amber-dim: rgba(229, 154, 50, 0.14);
+    --green: #22c55e;
+    --green-dim: rgba(34, 197, 94, 0.14);
+    --blue: #38bdf8;
+    --blue-dim: rgba(56, 189, 248, 0.14);
+    --red: #f87171;
+    --red-dim: rgba(248, 113, 113, 0.14);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 22px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--amber); color: #111827;
+    display: grid; place-items: center; font-weight: 800; font-size: 16px;
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .stat-pill {
+    padding: 5px 10px; border-radius: 6px; background: var(--panel-alt);
+    border: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+  .stat-pill strong { color: var(--text); font-family: var(--mono); }
+  .cta {
+    padding: 8px 14px; border-radius: 7px; background: var(--amber);
+    color: #111827; font-weight: 700; text-decoration: none; font-size: 13px;
+  }
+  .cta:hover { filter: brightness(1.08); }
+  nav.tabs {
+    display: flex; gap: 6px; padding: 10px 22px;
+    background: #121821; border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px;
+  }
+  .tab-btn.active { background: var(--amber-dim); color: var(--amber); border-color: var(--amber); }
+  main { padding: 18px 22px; max-width: 1440px; margin: 0 auto; }
+  .grid-3 { display: grid; grid-template-columns: 310px 1fr 320px; gap: 16px; align-items: start; }
+  @media (max-width: 1060px) { .grid-3 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+  }
+  .card h2 { margin: 0 0 10px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .filters { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel-alt); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .btn:hover { border-color: var(--amber); }
+  .btn.primary { background: var(--amber); color: #111827; border-color: var(--amber); }
+  .btn.success { background: var(--green); color: #052e16; border-color: var(--green); }
+  .btn.danger { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+  .btn.active-filter { border-color: var(--amber); color: var(--amber); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .quest-list { display: flex; flex-direction: column; gap: 6px; max-height: 620px; overflow-y: auto; }
+  .quest-item {
+    padding: 9px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--panel-alt); cursor: pointer; text-align: left; color: var(--text);
+  }
+  .quest-item.selected { border-color: var(--amber); background: #222d3d; }
+  .quest-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .quest-title { font-weight: 600; font-size: 13px; }
+  .quest-meta { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+  .badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; font-family: var(--mono);
+  }
+  .b-Active { background: var(--blue-dim); color: var(--blue); }
+  .b-Available { background: var(--amber-dim); color: var(--amber); }
+  .b-ReadyToTurnIn { background: var(--green-dim); color: var(--green); }
+  .b-Completed { background: #1e3a2f; color: #6ee7b7; }
+  .b-Locked { background: #262f3d; color: #94a3b8; }
+  .b-Failed { background: var(--red-dim); color: var(--red); }
+  .b-Abandoned { background: #332c22; color: #fbbf24; }
+  .obj-row {
+    padding: 8px 10px; border-radius: 6px; background: var(--panel-alt);
+    border: 1px solid var(--border); margin-bottom: 6px;
+  }
+  .obj-top { display: flex; justify-content: space-between; font-size: 13px; }
+  .bar { height: 6px; border-radius: 3px; background: #0f141b; margin-top: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--amber); transition: width 0.15s; }
+  .bar-fill.done { background: var(--green); }
+  .sim-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .hud-item {
+    padding: 8px 10px; border-radius: 6px; background: var(--panel-alt);
+    border-left: 3px solid var(--amber); margin-bottom: 8px;
+  }
+  .log-box {
+    max-height: 240px; overflow-y: auto; font-family: var(--mono); font-size: 11px;
+    background: #0b0f14; border: 1px solid var(--border); border-radius: 6px; padding: 8px;
+  }
+  .log-line { margin-bottom: 4px; color: #cbd5e1; }
+  textarea.code-area {
+    width: 100%; min-height: 360px; background: #0b0f14; color: #d1e7ff;
+    border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    font-family: var(--mono); font-size: 12px; resize: vertical;
+  }
+  .issue-row { padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; font-family: var(--mono); font-size: 12px; }
+  .iss-Error { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+  .iss-Warning { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber); }
+  .iss-Info { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .hidden { display: none !important; }
+  footer {
+    margin-top: 24px; padding: 14px 22px; text-align: center;
+    color: var(--muted); font-size: 12px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">QL</div>
+    <div>
+      <h1>QuestLedger Pro — Interactive Quest Engine Playground</h1>
+      <p>Zero-Dependency Pure-C# Unity Quest, Multi-Stage, Branching &amp; Journal Engine (Byte-Identical JS Port)</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="stat-pill">World Time: <strong id="stat-time">0.0s</strong></div>
+    <div class="stat-pill">Active: <strong id="stat-active">0</strong></div>
+    <div class="stat-pill">Completed: <strong id="stat-completed">0</strong></div>
+    <button class="btn" id="btn-reset">Reset Engine</button>
+    <a class="cta" href="https://wuyoung.gumroad.com/l/questledger-pro" target="_blank" rel="noopener">Get QuestLedger Pro — $6.99</a>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="journal">1. Quest Journal &amp; HUD Simulator</button>
+  <button class="tab-btn" data-tab="validator">2. Prerequisite Graph &amp; Validator</button>
+  <button class="tab-btn" data-tab="io">3. JSON / CSV Codec &amp; Snapshots</button>
+</nav>
+
+<main>
+  <section id="tab-journal" class="grid-3">
+    <div class="card">
+      <h2>Quest Ledger (<span id="quest-count">12</span>)</h2>
+      <div class="filters" id="filter-bar">
+        <button class="btn active-filter" data-filter="All">All</button>
+        <button class="btn" data-filter="Active">Active</button>
+        <button class="btn" data-filter="Available">Available</button>
+        <button class="btn" data-filter="Completed">Done</button>
+        <button class="btn" data-filter="Locked">Locked</button>
+      </div>
+      <div class="quest-list" id="quest-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Selected Quest &amp; Simulation Controls</h2>
+      <div id="quest-detail"></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+      <h2>Simulate Gameplay Events</h2>
+      <div class="sim-grid">
+        <button class="btn" id="sim-tavern">Enter Tavern (Flag)</button>
+        <button class="btn" id="sim-dummy">Hit Dummy (+1)</button>
+        <button class="btn" id="sim-scout">Kill Bandit Scout (+1)</button>
+        <button class="btn" id="sim-brazier">Light Brazier (Flag)</button>
+        <button class="btn" id="sim-slime">Kill Slime (+1)</button>
+        <button class="btn" id="sim-herb-add">Collect Moonleaf (+1)</button>
+        <button class="btn" id="sim-herb-drop">Drop Moonleaf (-1)</button>
+        <button class="btn" id="sim-east-gate">Reach East Gate (Flag)</button>
+        <button class="btn" id="sim-golem">Kill Arena Golem (+1)</button>
+        <button class="btn" id="sim-vault">Vault Ledger (Flag)</button>
+        <button class="btn" id="sim-tick15">Tick +15s</button>
+        <button class="btn" id="sim-tick30">Tick +30s</button>
+        <button class="btn" id="sim-cond">Flawless Guard: ON</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pinned HUD Tracker (<span id="hud-count">0/5</span>)</h2>
+      <div id="hud-list"></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+      <h2>Outcome Tags &amp; Rewards</h2>
+      <div id="outcome-tags" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:8px;">None</div>
+      <div id="reward-bag" style="font-family:var(--mono);font-size:12px;color:var(--green);margin-bottom:10px;">No rewards claimed yet.</div>
+      <h2>Engine Event Log</h2>
+      <div class="log-box" id="event-log"></div>
+    </div>
+  </section>
+
+  <section id="tab-validator" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+      <h2 style="margin:0;">Static Graph &amp; Data Validator</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn primary" id="btn-run-val">Validate Current Database</button>
+        <button class="btn danger" id="btn-test-cycle">Demo: Inject Circular Dependency</button>
+      </div>
+    </div>
+    <div id="val-results"></div>
+    <h2 style="margin-top:16px;">Prerequisite &amp; Exclusion Graph</h2>
+    <div id="graph-view" style="font-family:var(--mono);font-size:12px;line-height:1.8;"></div>
+  </section>
+
+  <section id="tab-io" class="card hidden">
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="btn primary" id="btn-exp-db">Export Database JSON</button>
+      <button class="btn primary" id="btn-exp-snap">Export Snapshot JSON</button>
+      <button class="btn" id="btn-imp-snap">Restore Snapshot JSON</button>
+      <button class="btn" id="btn-exp-csv">Export Quests CSV (RFC 4180)</button>
+      <button class="btn" id="btn-copy-io">Copy Buffer</button>
+    </div>
+    <div id="io-status" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+    <textarea class="code-area" id="io-buffer" spellcheck="false"></textarea>
+  </section>
+</main>
+
+<footer>
+  QuestLedger Pro v1.0.0 — Pure-C# Unity Quest Engine (Unity 2021.3 LTS / 2022.3 LTS / Unity 6, IL2CPP &amp; WebGL safe).
+  Honest Scope: Includes pure-C# runtime engine, 5-tab Editor Studio, and OnGUI demo; UI prefabs, 3D waypoints, dialogue UI, and disk/cloud I/O are brought by your project.
+</footer>
+
+<script>
+(function () {
+  const SAMPLE_DB_TEMPLATE = {
+  "schemaVersion": 1,
+  "databaseId": "rpg_chronicle_sample",
+  "quests": [
+    {
+      "questId": "q_main_01_awakening",
+      "title": "Echoes at Duskwatch",
+      "summary": "Meet Captain Rowan at the Duskwatch Tavern and spar with the training dummies.",
+      "category": "Main",
+      "priority": 100,
+      "recommendedLevel": 1,
+      "questGiver": "Captain Rowan",
+      "tags": [
+        "main",
+        "tutorial",
+        "duskwatch"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": true,
+      "autoTurnIn": false,
+      "startStageId": "stg_arrive",
+      "stages": [
+        {
+          "stageId": "stg_arrive",
+          "title": "Report to the Tavern",
+          "description": "Travel to Duskwatch Tavern and check in with Captain Rowan.",
+          "progressionMode": "Sequential",
+          "objectives": [
+            {
+              "objectiveId": "obj_enter_tavern",
+              "description": "Enter Duskwatch Tavern",
+              "type": "ReachFlag",
+              "targetKey": "flag.duskwatch_tavern",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            },
+            {
+              "objectiveId": "obj_hit_dummy",
+              "description": "Strike training dummies",
+              "type": "Counter",
+              "targetKey": "combat.training_dummy",
+              "targetCount": 3,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_m1_xp",
+          "displayName": "150 XP",
+          "rewardType": "XP",
+          "amount": 150,
+          "metadata": ""
+        },
+        {
+          "rewardId": "rew_m1_gold",
+          "displayName": "50 Gold",
+          "rewardType": "Gold",
+          "amount": 50,
+          "metadata": ""
+        }
+      ]
+    },
+    {
+      "questId": "q_main_02_bandit_road",
+      "title": "The King's Road Ambush",
+      "summary": "Confront the highway leader Varek and decide his fate.",
+      "category": "Main",
+      "priority": 95,
+      "recommendedLevel": 3,
+      "questGiver": "Captain Rowan",
+      "tags": [
+        "main",
+        "branching",
+        "road"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [
+        "q_main_01_awakening"
+      ],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_confront",
+      "stages": [
+        {
+          "stageId": "stg_confront",
+          "title": "Confront Varek",
+          "description": "Clear the roadblock and decide whether to spare or defeat Varek.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_clear_scouts",
+              "description": "Defeat bandit scouts",
+              "type": "Counter",
+              "targetKey": "enemy.bandit_scout",
+              "targetCount": 3,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": [
+            {
+              "branchId": "br_spare_varek",
+              "label": "Spare Varek & Negotiate Truce",
+              "isChoiceBranch": true,
+              "choiceKey": "spare_bandit",
+              "requiredObjectiveId": "obj_clear_scouts",
+              "nextStageId": "stg_truce_epilogue",
+              "outcomeTag": "mercy_path",
+              "unlockQuestIds": [
+                "q_side_05_reformed_ally"
+              ],
+              "bonusRewards": [
+                {
+                  "rewardId": "rew_mercy_rep",
+                  "displayName": "25 Town Reputation",
+                  "rewardType": "Reputation",
+                  "amount": 25,
+                  "metadata": ""
+                }
+              ]
+            },
+            {
+              "branchId": "br_defeat_varek",
+              "label": "Defeat Varek & Claim Bounty",
+              "isChoiceBranch": true,
+              "choiceKey": "defeat_bandit",
+              "requiredObjectiveId": "obj_clear_scouts",
+              "nextStageId": "",
+              "outcomeTag": "iron_path",
+              "unlockQuestIds": [
+                "q_side_06_bounty_bonus"
+              ],
+              "bonusRewards": [
+                {
+                  "rewardId": "rew_iron_gold",
+                  "displayName": "120 Bounty Gold",
+                  "rewardType": "Gold",
+                  "amount": 120,
+                  "metadata": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "stageId": "stg_truce_epilogue",
+          "title": "Escort Caravan Safely",
+          "description": "Signal the merchant caravan that the road is safe.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_signal_caravan",
+              "description": "Light the road signal brazier",
+              "type": "ReachFlag",
+              "targetKey": "flag.caravan_brazier",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_m2_xp",
+          "displayName": "350 XP",
+          "rewardType": "XP",
+          "amount": 350,
+          "metadata": ""
+        },
+        {
+          "rewardId": "rew_m2_gold",
+          "displayName": "100 Gold",
+          "rewardType": "Gold",
+          "amount": 100,
+          "metadata": ""
+        }
+      ]
+    },
+    {
+      "questId": "q_main_03_ancient_seal",
+      "title": "Fragments of the Old Seal",
+      "summary": "Recover three runestones from the sunken crypt while clearing undead guardians.",
+      "category": "Main",
+      "priority": 90,
+      "recommendedLevel": 5,
+      "questGiver": "Archivist Mira",
+      "tags": [
+        "main",
+        "dungeon",
+        "optional"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [
+        "q_main_02_bandit_road"
+      ],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_crypt",
+      "stages": [
+        {
+          "stageId": "stg_crypt",
+          "title": "Explore the Sunken Crypt",
+          "description": "Gather runestones and banish crypt sentinels.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_collect_runes",
+              "description": "Collect Ancient Runestones",
+              "type": "Collect",
+              "targetKey": "item.runestone",
+              "targetCount": 3,
+              "isOptional": false,
+              "allowDecrement": true,
+              "branchTag": ""
+            },
+            {
+              "objectiveId": "obj_banish_sentinels",
+              "description": "Defeat Crypt Sentinels",
+              "type": "Counter",
+              "targetKey": "enemy.crypt_sentinel",
+              "targetCount": 4,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            },
+            {
+              "objectiveId": "obj_bonus_reliquary",
+              "description": "(Optional) Discover the Hidden Reliquary",
+              "type": "ReachFlag",
+              "targetKey": "flag.hidden_reliquary",
+              "targetCount": 1,
+              "isOptional": true,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_m3_xp",
+          "displayName": "600 XP",
+          "rewardType": "XP",
+          "amount": 600,
+          "metadata": ""
+        },
+        {
+          "rewardId": "rew_m3_item",
+          "displayName": "Seal Signet",
+          "rewardType": "Item",
+          "amount": 1,
+          "metadata": "item.seal_signet"
+        }
+      ]
+    },
+    {
+      "questId": "q_side_01_herb_gathering",
+      "title": "Apothecary's Request",
+      "summary": "Gather Moonleaf herbs for herbalist Lyra. Dropping herbs reduces progress.",
+      "category": "Side",
+      "priority": 50,
+      "recommendedLevel": 1,
+      "questGiver": "Herbalist Lyra",
+      "tags": [
+        "side",
+        "gathering"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_herbs",
+      "stages": [
+        {
+          "stageId": "stg_herbs",
+          "title": "Forage the Meadow",
+          "description": "Bring 4 Moonleaf bundles to Lyra.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_moonleaf",
+              "description": "Hold Moonleaf Herbs",
+              "type": "Collect",
+              "targetKey": "item.moonleaf",
+              "targetCount": 4,
+              "isOptional": false,
+              "allowDecrement": true,
+              "branchTag": ""
+            },
+            {
+              "objectiveId": "obj_bonus_dew",
+              "description": "(Optional) Collect Starlight Dew",
+              "type": "Collect",
+              "targetKey": "item.starlight_dew",
+              "targetCount": 1,
+              "isOptional": true,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_s1_gold",
+          "displayName": "40 Gold",
+          "rewardType": "Gold",
+          "amount": 40,
+          "metadata": ""
+        },
+        {
+          "rewardId": "rew_s1_potion",
+          "displayName": "2x Healing Salve",
+          "rewardType": "Item",
+          "amount": 2,
+          "metadata": "item.healing_salve"
+        }
+      ]
+    },
+    {
+      "questId": "q_side_02_timed_courier",
+      "title": "Urgent Dispatch",
+      "summary": "Deliver the sealed dispatch to the East Gate watchtower within 90 seconds.",
+      "category": "Side",
+      "priority": 60,
+      "recommendedLevel": 2,
+      "questGiver": "Quartermaster Brent",
+      "tags": [
+        "side",
+        "timed"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 90,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": true,
+      "startStageId": "stg_deliver",
+      "stages": [
+        {
+          "stageId": "stg_deliver",
+          "title": "Sprint to East Gate",
+          "description": "Reach the East Gate watchtower before the bell tolls.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_east_gate",
+              "description": "Deliver sealed dispatch at East Gate",
+              "type": "ReachFlag",
+              "targetKey": "flag.east_gate",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_s2_gold",
+          "displayName": "85 Gold",
+          "rewardType": "Gold",
+          "amount": 85,
+          "metadata": ""
+        }
+      ]
+    },
+    {
+      "questId": "q_side_03_guild_trial",
+      "title": "Oath of the Iron Vanguard",
+      "summary": "Pledge allegiance to the Iron Vanguard. Mutually exclusive with the Shadow Pact.",
+      "category": "Guild",
+      "priority": 70,
+      "recommendedLevel": 3,
+      "questGiver": "Commander Hale",
+      "tags": [
+        "guild",
+        "faction",
+        "exclusive"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [
+        "q_side_04_shadow_pact"
+      ],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_vanguard",
+      "stages": [
+        {
+          "stageId": "stg_vanguard",
+          "title": "Vanguard Proving",
+          "description": "Defeat 2 Iron Golems in the arena.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_golems",
+              "description": "Defeat Arena Golems",
+              "type": "Counter",
+              "targetKey": "enemy.arena_golem",
+              "targetCount": 2,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_s3_badge",
+          "displayName": "Vanguard Crest",
+          "rewardType": "Item",
+          "amount": 1,
+          "metadata": "item.vanguard_crest"
+        }
+      ]
+    },
+    {
+      "questId": "q_side_04_shadow_pact",
+      "title": "Whisper of the Shadow Syndicate",
+      "summary": "Join the Shadow Syndicate by recovering a vault ledger. Mutually exclusive with the Iron Vanguard.",
+      "category": "Guild",
+      "priority": 70,
+      "recommendedLevel": 3,
+      "questGiver": "Broker Nyx",
+      "tags": [
+        "guild",
+        "faction",
+        "exclusive"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [
+        "q_side_03_guild_trial"
+      ],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_shadow",
+      "stages": [
+        {
+          "stageId": "stg_shadow",
+          "title": "Silent Extraction",
+          "description": "Reach the vault and acquire the coded ledger.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_vault_ledger",
+              "description": "Acquire Vault Ledger",
+              "type": "ReachFlag",
+              "targetKey": "flag.vault_ledger",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_s4_cloak",
+          "displayName": "Syndicate Cloak",
+          "rewardType": "Item",
+          "amount": 1,
+          "metadata": "item.syndicate_cloak"
+        }
+      ]
+    },
+    {
+      "questId": "q_side_05_reformed_ally",
+      "title": "Varek's Debt",
+      "summary": "Unlocked by sparing Varek. Meet him at the Old Mill for a supply stash.",
+      "category": "Side",
+      "priority": 65,
+      "recommendedLevel": 4,
+      "questGiver": "Varek",
+      "tags": [
+        "side",
+        "branch_followup",
+        "mercy"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [
+        "q_main_02_bandit_road"
+      ],
+      "requiredOutcomeTags": [
+        "mercy_path"
+      ],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_mill",
+      "stages": [
+        {
+          "stageId": "stg_mill",
+          "title": "Meet at the Old Mill",
+          "description": "Locate Varek's hidden supply cache.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_old_mill",
+              "description": "Reach the Old Mill",
+              "type": "ReachFlag",
+              "targetKey": "flag.old_mill",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_s5_gold",
+          "displayName": "180 Gold",
+          "rewardType": "Gold",
+          "amount": 180,
+          "metadata": ""
+        }
+      ]
+    },
+    {
+      "questId": "q_side_06_bounty_bonus",
+      "title": "Warden's Commendation",
+      "summary": "Unlocked by defeating Varek. Collect the royal commendation from the Magistrate.",
+      "category": "Side",
+      "priority": 65,
+      "recommendedLevel": 4,
+      "questGiver": "Magistrate Orin",
+      "tags": [
+        "side",
+        "branch_followup",
+        "iron"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [
+        "q_main_02_bandit_road"
+      ],
+      "requiredOutcomeTags": [
+        "iron_path"
+      ],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_magistrate",
+      "stages": [
+        {
+          "stageId": "stg_magistrate",
+          "title": "Report to the Magistrate",
+          "description": "Present Varek's insignia at the courthouse.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_courthouse",
+              "description": "Visit Duskwatch Courthouse",
+              "type": "ReachFlag",
+              "targetKey": "flag.courthouse",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_s6_gold",
+          "displayName": "220 Gold",
+          "rewardType": "Gold",
+          "amount": 220,
+          "metadata": ""
+        }
+      ]
+    },
+    {
+      "questId": "q_daily_01_slime_patrol",
+      "title": "Daily: Meadow Slime Patrol",
+      "summary": "Thin out the slime population outside town. Repeatable after a 30-second cooldown.",
+      "category": "Daily",
+      "priority": 40,
+      "recommendedLevel": 1,
+      "questGiver": "Bounty Board",
+      "tags": [
+        "daily",
+        "repeatable",
+        "combat"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": true,
+      "repeatCooldownSeconds": 30,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_slimes",
+      "stages": [
+        {
+          "stageId": "stg_slimes",
+          "title": "Hunt Meadow Slimes",
+          "description": "Defeat 5 Meadow Slimes.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_kill_slimes",
+              "description": "Defeat Meadow Slimes",
+              "type": "Counter",
+              "targetKey": "enemy.slime",
+              "targetCount": 5,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_d1_gold",
+          "displayName": "60 Gold",
+          "rewardType": "Gold",
+          "amount": 60,
+          "metadata": ""
+        },
+        {
+          "rewardId": "rew_d1_xp",
+          "displayName": "100 XP",
+          "rewardType": "XP",
+          "amount": 100,
+          "metadata": ""
+        }
+      ]
+    },
+    {
+      "questId": "q_event_01_flawless_duel",
+      "title": "Festival: Flawless Duel",
+      "summary": "Win an exhibition duel while maintaining the No-Damage custom condition.",
+      "category": "Event",
+      "priority": 55,
+      "recommendedLevel": 4,
+      "questGiver": "Arena Master",
+      "tags": [
+        "event",
+        "custom_condition"
+      ],
+      "prerequisiteMode": "All",
+      "prerequisiteQuestIds": [],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_duel",
+      "stages": [
+        {
+          "stageId": "stg_duel",
+          "title": "Exhibition Bout",
+          "description": "Defeat the challenger without taking damage.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_win_duel",
+              "description": "Defeat Festival Challenger",
+              "type": "Counter",
+              "targetKey": "enemy.challenger",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            },
+            {
+              "objectiveId": "obj_no_damage",
+              "description": "Maintain Flawless Guard condition",
+              "type": "CustomCondition",
+              "targetKey": "cond.no_damage",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_e1_trophy",
+          "displayName": "Golden Laurel",
+          "rewardType": "Item",
+          "amount": 1,
+          "metadata": "item.golden_laurel"
+        }
+      ]
+    },
+    {
+      "questId": "q_main_04_citadel_gate",
+      "title": "Audience at the Citadel",
+      "summary": "Use credentials from either the Iron Vanguard or the Shadow Syndicate to enter the High Citadel.",
+      "category": "Main",
+      "priority": 85,
+      "recommendedLevel": 6,
+      "questGiver": "High Steward",
+      "tags": [
+        "main",
+        "any_prereq"
+      ],
+      "prerequisiteMode": "Any",
+      "prerequisiteQuestIds": [
+        "q_side_03_guild_trial",
+        "q_side_04_shadow_pact"
+      ],
+      "requiredOutcomeTags": [],
+      "mutuallyExclusiveQuestIds": [],
+      "timeLimitSeconds": 0,
+      "failOnTimeout": true,
+      "isRepeatable": false,
+      "repeatCooldownSeconds": 0,
+      "autoAccept": false,
+      "autoTurnIn": false,
+      "startStageId": "stg_citadel",
+      "stages": [
+        {
+          "stageId": "stg_citadel",
+          "title": "Cross the Citadel Bridge",
+          "description": "Present your faction credentials at the High Citadel gate.",
+          "progressionMode": "Parallel",
+          "objectives": [
+            {
+              "objectiveId": "obj_citadel_gate",
+              "description": "Enter the High Citadel",
+              "type": "ReachFlag",
+              "targetKey": "flag.citadel_gate",
+              "targetCount": 1,
+              "isOptional": false,
+              "allowDecrement": false,
+              "branchTag": ""
+            }
+          ],
+          "defaultNextStageId": "",
+          "branches": []
+        }
+      ],
+      "rewards": [
+        {
+          "rewardId": "rew_m4_xp",
+          "displayName": "1000 XP",
+          "rewardType": "XP",
+          "amount": 1000,
+          "metadata": ""
+        }
+      ]
+    }
+  ]
+};
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function createRpgSampleDatabase() {
+    return deepClone(SAMPLE_DB_TEMPLATE);
+  }
+
+  function round6(v) {
+    if (!Number.isFinite(v)) return 0;
+    const r = Math.round(v * 1e6) / 1e6;
+    return Object.is(r, -0) ? 0 : r;
+  }
+
+  function serializeDatabase(db, pretty = true) {
+    const clean = {
+      schemaVersion: db.schemaVersion ?? 1,
+      databaseId: db.databaseId ?? "default_quests",
+      quests: (db.quests || []).map(q => ({
+        questId: q.questId ?? "",
+        title: q.title ?? "",
+        summary: q.summary ?? "",
+        category: q.category ?? "Side",
+        priority: q.priority ?? 0,
+        recommendedLevel: q.recommendedLevel ?? 1,
+        questGiver: q.questGiver ?? "",
+        tags: q.tags || [],
+        prerequisiteMode: q.prerequisiteMode ?? "All",
+        prerequisiteQuestIds: q.prerequisiteQuestIds || [],
+        requiredOutcomeTags: q.requiredOutcomeTags || [],
+        mutuallyExclusiveQuestIds: q.mutuallyExclusiveQuestIds || [],
+        timeLimitSeconds: round6(q.timeLimitSeconds ?? 0),
+        failOnTimeout: q.failOnTimeout ?? true,
+        isRepeatable: q.isRepeatable ?? false,
+        repeatCooldownSeconds: round6(q.repeatCooldownSeconds ?? 0),
+        autoAccept: q.autoAccept ?? false,
+        autoTurnIn: q.autoTurnIn ?? false,
+        startStageId: q.startStageId ?? "",
+        stages: (q.stages || []).map(s => ({
+          stageId: s.stageId ?? "",
+          title: s.title ?? "",
+          description: s.description ?? "",
+          progressionMode: s.progressionMode ?? "Parallel",
+          objectives: (s.objectives || []).map(o => ({
+            objectiveId: o.objectiveId ?? "",
+            description: o.description ?? "",
+            type: o.type ?? "Counter",
+            targetKey: o.targetKey ?? "",
+            targetCount: o.targetCount ?? 1,
+            isOptional: o.isOptional ?? false,
+            allowDecrement: o.allowDecrement ?? false,
+            branchTag: o.branchTag ?? ""
+          })),
+          defaultNextStageId: s.defaultNextStageId ?? "",
+          branches: (s.branches || []).map(b => ({
+            branchId: b.branchId ?? "",
+            label: b.label ?? "",
+            isChoiceBranch: b.isChoiceBranch ?? false,
+            choiceKey: b.choiceKey ?? "",
+            requiredObjectiveId: b.requiredObjectiveId ?? "",
+            nextStageId: b.nextStageId ?? "",
+            outcomeTag: b.outcomeTag ?? "",
+            unlockQuestIds: b.unlockQuestIds || [],
+            bonusRewards: (b.bonusRewards || []).map(r => ({
+              rewardId: r.rewardId ?? "",
+              displayName: r.displayName ?? "",
+              rewardType: r.rewardType ?? "Gold",
+              amount: r.amount ?? 0,
+              metadata: r.metadata ?? ""
+            }))
+          }))
+        })),
+        rewards: (q.rewards || []).map(r => ({
+          rewardId: r.rewardId ?? "",
+          displayName: r.displayName ?? "",
+          rewardType: r.rewardType ?? "Gold",
+          amount: r.amount ?? 0,
+          metadata: r.metadata ?? ""
+        }))
+      }))
+    };
+    return pretty ? JSON.stringify(clean, null, 2) : JSON.stringify(clean);
+  }
+
+  function serializeSnapshot(snap, pretty = true) {
+    const clean = {
+      schemaVersion: snap.schemaVersion ?? 1,
+      databaseId: snap.databaseId ?? "default_quests",
+      worldTimeSeconds: round6(snap.worldTimeSeconds ?? 0),
+      trackedQuestIds: snap.trackedQuestIds || [],
+      globalOutcomeTags: snap.globalOutcomeTags || [],
+      branchUnlockedQuestIds: snap.branchUnlockedQuestIds || [],
+      questStates: (snap.questStates || []).map(s => ({
+        questId: s.questId ?? "",
+        state: s.state ?? "Locked",
+        currentStageId: s.currentStageId ?? "",
+        currentObjectiveIndex: s.currentObjectiveIndex ?? 0,
+        elapsedSeconds: round6(s.elapsedSeconds ?? 0),
+        remainingCooldownSeconds: round6(s.remainingCooldownSeconds ?? 0),
+        completionCount: s.completionCount ?? 0,
+        rewardClaimed: !!s.rewardClaimed,
+        selectedOutcomeTag: s.selectedOutcomeTag ?? "",
+        failureReason: s.failureReason ?? "None",
+        objectiveStates: (s.objectiveStates || []).map(o => ({
+          objectiveId: o.objectiveId ?? "",
+          currentCount: o.currentCount ?? 0,
+          targetCount: o.targetCount ?? 1,
+          isCompleted: !!o.isCompleted
+        })),
+        completedStageIds: s.completedStageIds || [],
+        earnedBranchIds: s.earnedBranchIds || []
+      }))
+    };
+    return pretty ? JSON.stringify(clean, null, 2) : JSON.stringify(clean);
+  }
+
+  function csvCell(v) {
+    const s = String(v ?? "");
+    if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function exportQuestsToCsv(db) {
+    const header = [
+      "questId", "title", "summary", "category", "priority", "recommendedLevel",
+      "questGiver", "tags", "prerequisiteMode", "prerequisiteQuestIds",
+      "requiredOutcomeTags", "mutuallyExclusiveQuestIds", "timeLimitSeconds",
+      "failOnTimeout", "isRepeatable", "repeatCooldownSeconds",
+      "autoAccept", "autoTurnIn", "startStageId", "stagesJson", "rewardsJson"
+    ];
+    const lines = [header.map(csvCell).join(",")];
+    for (const q of (db.quests || [])) {
+      const row = [
+        q.questId, q.title, q.summary, q.category, q.priority, q.recommendedLevel,
+        q.questGiver, (q.tags || []).join("|"), q.prerequisiteMode, (q.prerequisiteQuestIds || []).join("|"),
+        (q.requiredOutcomeTags || []).join("|"), (q.mutuallyExclusiveQuestIds || []).join("|"), round6(q.timeLimitSeconds || 0),
+        q.failOnTimeout ? "true" : "false", q.isRepeatable ? "true" : "false", round6(q.repeatCooldownSeconds || 0),
+        q.autoAccept ? "true" : "false", q.autoTurnIn ? "true" : "false", q.startStageId || "",
+        JSON.stringify(q.stages || []), JSON.stringify(q.rewards || [])
+      ];
+      lines.push(row.map(csvCell).join(","));
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  const QuestValidator = {
+    validate(database) {
+      const issues = [];
+      if (!database) {
+        issues.push({ severity: "Error", code: "DB_NULL", questId: "", stageId: "", objectiveId: "", message: "QuestDatabase is null." });
+        return issues;
+      }
+      if (!database.quests || database.quests.length === 0) {
+        issues.push({ severity: "Warning", code: "DB_EMPTY", questId: "", stageId: "", objectiveId: "", message: "QuestDatabase contains no quests." });
+        return issues;
+      }
+      const questMap = new Map();
+      for (let i = 0; i < database.quests.length; i++) {
+        const q = database.quests[i];
+        if (!q || !q.questId || !q.questId.trim()) {
+          issues.push({ severity: "Error", code: "QUEST_ID_EMPTY", questId: "", stageId: "", objectiveId: "", message: "Quest at index " + i + " has empty questId." });
+          continue;
+        }
+        if (questMap.has(q.questId)) {
+          issues.push({ severity: "Error", code: "QUEST_ID_DUPLICATE", questId: q.questId, stageId: "", objectiveId: "", message: "Duplicate questId '" + q.questId + "'." });
+        } else {
+          questMap.set(q.questId, q);
+        }
+      }
+      for (const q of database.quests) {
+        if (!q || !q.questId) continue;
+        for (const p of (q.prerequisiteQuestIds || [])) {
+          if (p === q.questId) issues.push({ severity: "Error", code: "PREREQ_SELF", questId: q.questId, stageId: "", objectiveId: "", message: "Quest cannot depend on itself." });
+          else if (!questMap.has(p)) issues.push({ severity: "Error", code: "PREREQ_MISSING", questId: q.questId, stageId: "", objectiveId: "", message: "Prerequisite quest '" + p + "' does not exist." });
+        }
+        for (const ex of (q.mutuallyExclusiveQuestIds || [])) {
+          if (ex === q.questId) issues.push({ severity: "Error", code: "EXCLUSION_SELF", questId: q.questId, stageId: "", objectiveId: "", message: "Quest cannot exclude itself." });
+          else if (!questMap.has(ex)) issues.push({ severity: "Warning", code: "EXCLUSION_MISSING", questId: q.questId, stageId: "", objectiveId: "", message: "Mutually exclusive quest '" + ex + "' does not exist." });
+        }
+        if (!q.stages || q.stages.length === 0) {
+          issues.push({ severity: "Error", code: "STAGES_EMPTY", questId: q.questId, stageId: "", objectiveId: "", message: "Quest must have at least one stage." });
+          continue;
+        }
+        const stageMap = new Map();
+        for (const st of q.stages) {
+          if (stageMap.has(st.stageId)) issues.push({ severity: "Error", code: "STAGE_ID_DUPLICATE", questId: q.questId, stageId: st.stageId, objectiveId: "", message: "Duplicate stageId '" + st.stageId + "'." });
+          else stageMap.set(st.stageId, st);
+          for (const o of (st.objectives || [])) {
+            if ((o.targetCount ?? 0) <= 0) issues.push({ severity: "Error", code: "OBJECTIVE_TARGET_NON_POSITIVE", questId: q.questId, stageId: st.stageId, objectiveId: o.objectiveId, message: "targetCount must be > 0." });
+          }
+          if (st.defaultNextStageId && !stageMap.has(st.defaultNextStageId) && !q.stages.some(x => x.stageId === st.defaultNextStageId)) {
+            issues.push({ severity: "Error", code: "NEXT_STAGE_MISSING", questId: q.questId, stageId: st.stageId, objectiveId: "", message: "Missing defaultNextStageId '" + st.defaultNextStageId + "'." });
+          }
+        }
+      }
+      // DFS cycle detection
+      const color = new Map();
+      const stack = [];
+      const reported = new Set();
+      function dfs(id) {
+        color.set(id, 1);
+        stack.push(id);
+        const q = questMap.get(id);
+        if (q && q.prerequisiteQuestIds) {
+          for (const dep of q.prerequisiteQuestIds) {
+            if (!dep || dep === id || !questMap.has(dep)) continue;
+            const c = color.get(dep) || 0;
+            if (c === 1) {
+              const idx = stack.indexOf(dep);
+              const cycle = stack.slice(idx).concat(dep).join(" -> ");
+              if (!reported.has(cycle)) {
+                reported.add(cycle);
+                issues.push({ severity: "Error", code: "PREREQ_CYCLE", questId: dep, stageId: "", objectiveId: "", message: "Circular prerequisite dependency detected: " + cycle + "." });
+              }
+            } else if (c === 0) dfs(dep);
+          }
+        }
+        stack.pop();
+        color.set(id, 2);
+      }
+      for (const q of database.quests) {
+        if (q && q.questId && !color.has(q.questId)) dfs(q.questId);
+      }
+      return issues;
+    }
+  };
+
+  class QuestEngine {
+    constructor(database, maxTrackedQuests = 5) {
+      this.database = deepClone(database || { schemaVersion: 1, databaseId: "default_quests", quests: [] });
+      this.maxTrackedQuests = Math.max(1, maxTrackedQuests);
+      this.defMap = new Map();
+      this.stateMap = new Map();
+      this.trackedQuestIds = [];
+      this.globalOutcomeTags = new Set();
+      this.conditions = new Map();
+      this.worldTimeSeconds = 0;
+      this.listeners = { state: [], progress: [], stage: [], tracked: [], reward: [] };
+      this._init();
+    }
+
+    on(type, fn) { this.listeners[type].push(fn); }
+    _emit(type, payload) { for (const fn of this.listeners[type]) fn(payload); }
+
+    _init() {
+      this.defMap.clear(); this.stateMap.clear();
+      this.trackedQuestIds = []; this.globalOutcomeTags.clear(); this.branchUnlockedQuestIds = new Set(); this.worldTimeSeconds = 0;
+      for (const q of this.database.quests) {
+        if (!q || !q.questId || this.defMap.has(q.questId)) continue;
+        this.defMap.set(q.questId, q);
+        this.stateMap.set(q.questId, {
+          questId: q.questId, state: "Locked", currentStageId: "", currentObjectiveIndex: 0,
+          elapsedSeconds: 0, remainingCooldownSeconds: 0, completionCount: 0, rewardClaimed: false,
+          selectedOutcomeTag: "", failureReason: "None", objectiveStates: [], completedStageIds: [], earnedBranchIds: []
+        });
+      }
+      this.refreshAvailability();
+    }
+
+    registerCondition(key, pred) { this.conditions.set(key, pred); }
+    getQuestDefinition(id) { return this.defMap.get(id) || null; }
+    getQuestState(id) { return this.stateMap.get(id) || null; }
+    isQuestTracked(id) { return this.trackedQuestIds.includes(id); }
+
+    setQuestTracked(id, tracked) {
+      const st = this.stateMap.get(id);
+      if (!st) return false;
+      if (tracked) {
+        if (st.state !== "Active" && st.state !== "ReadyToTurnIn") return false;
+        if (this.trackedQuestIds.includes(id) || this.trackedQuestIds.length >= this.maxTrackedQuests) return false;
+        this.trackedQuestIds.push(id);
+        this._emit("tracked", { questId: id, isTracked: true });
+        return true;
+      } else {
+        const idx = this.trackedQuestIds.indexOf(id);
+        if (idx < 0) return false;
+        this.trackedQuestIds.splice(idx, 1);
+        this._emit("tracked", { questId: id, isTracked: false });
+        return true;
+      }
+    }
+
+    refreshAvailability() {
+      let changed = false, safety = 0;
+      do {
+        changed = false; safety++;
+        for (const def of this.database.quests) {
+          const st = this.stateMap.get(def.questId);
+          if (!st) continue;
+          if (st.state === "Locked") {
+            if (this._prereqsMet(def) && !this._blockedByExcl(def)) {
+              this._transition(st, "Available", "None");
+              changed = true;
+              if (def.autoAccept && this.acceptQuest(def.questId)) changed = true;
+            }
+          } else if (st.state === "Available") {
+            if (this._blockedByExcl(def) || !this._prereqsMet(def)) {
+              this._transition(st, "Locked", "None");
+              changed = true;
+            }
+          }
+        }
+      } while (changed && safety < 32);
+    }
+
+    acceptQuest(id) {
+      const def = this.defMap.get(id), st = this.stateMap.get(id);
+      if (!def || !st) return false;
+      if (st.state !== "Available" && st.state !== "Abandoned") return false;
+      if (!this._prereqsMet(def) || this._blockedByExcl(def)) return false;
+      const start = this._resolveStartStage(def);
+      if (!start) return false;
+      st.elapsedSeconds = 0; st.remainingCooldownSeconds = 0; st.failureReason = "None";
+      st.rewardClaimed = false; st.selectedOutcomeTag = ""; st.completedStageIds = []; st.earnedBranchIds = [];
+      this._enterStage(def, st, start);
+      this._transition(st, "Active", "None");
+      if (this.trackedQuestIds.length < this.maxTrackedQuests && !this.trackedQuestIds.includes(id)) {
+        this.trackedQuestIds.push(id);
+        this._emit("tracked", { questId: id, isTracked: true });
+      }
+      this._enforceExclusions(id);
+      this.refreshAvailability();
+      this.evaluateConditions();
+      return true;
+    }
+
+    abandonQuest(id) {
+      const st = this.stateMap.get(id);
+      if (!st || (st.state !== "Active" && st.state !== "ReadyToTurnIn")) return false;
+      st.currentStageId = ""; st.currentObjectiveIndex = 0; st.elapsedSeconds = 0;
+      st.objectiveStates = []; st.completedStageIds = []; st.earnedBranchIds = []; st.selectedOutcomeTag = "";
+      this._untrack(id);
+      this._transition(st, "Abandoned", "None");
+      this.refreshAvailability();
+      return true;
+    }
+
+    failQuest(id, reason = "ManualFail") {
+      const st = this.stateMap.get(id);
+      if (!st || (st.state !== "Active" && st.state !== "ReadyToTurnIn")) return false;
+      this._untrack(id);
+      this._transition(st, "Failed", reason);
+      this.refreshAvailability();
+      return true;
+    }
+
+    resetRepeatableQuest(id, ignoreCooldown = false) {
+      const def = this.defMap.get(id), st = this.stateMap.get(id);
+      if (!def || !st || !def.isRepeatable) return false;
+      if (st.state !== "Completed" && st.state !== "Failed" && st.state !== "Abandoned") return false;
+      if (!ignoreCooldown && st.remainingCooldownSeconds > 0) return false;
+      st.currentStageId = ""; st.currentObjectiveIndex = 0; st.elapsedSeconds = 0;
+      st.remainingCooldownSeconds = 0; st.rewardClaimed = false; st.failureReason = "None";
+      st.objectiveStates = []; st.completedStageIds = []; st.earnedBranchIds = [];
+      const next = (this._prereqsMet(def) && !this._blockedByExcl(def)) ? "Available" : "Locked";
+      this._transition(st, next, "None");
+      return true;
+    }
+
+    reportCounter(key, delta = 1) { return (!key || delta <= 0) ? 0 : this._applyProgress("Counter", key, delta, false); }
+    reportCollect(key, delta) { return (!key || delta === 0) ? 0 : this._applyProgress("Collect", key, delta, false); }
+    reportFlag(key, value = true) { return !key ? 0 : this._applyProgress("ReachFlag", key, value ? 1 : 0, true); }
+
+    evaluateConditions() {
+      let updated = 0;
+      for (const def of this.database.quests) {
+        const st = this.stateMap.get(def.questId);
+        if (!st || st.state !== "Active") continue;
+        const stage = this._findStage(def, st.currentStageId);
+        if (!stage) continue;
+        for (let o = 0; o < stage.objectives.length; o++) {
+          const obj = stage.objectives[o];
+          if (obj.type !== "CustomCondition") continue;
+          if (!this._isEligible(stage, st, o)) continue;
+          const pred = this.conditions.get(obj.targetKey);
+          if (pred) {
+            const desired = pred(st, obj) ? obj.targetCount : 0;
+            if (this._updateObj(def, stage, st, o, desired, true)) {
+              updated++;
+              if (st.state !== "Active" || st.currentStageId !== stage.stageId) break;
+            }
+          }
+        }
+      }
+      return updated;
+    }
+
+    selectBranchChoice(questId, choiceKey) {
+      const def = this.defMap.get(questId), st = this.stateMap.get(questId);
+      if (!def || !st || st.state !== "Active") return false;
+      const stage = this._findStage(def, st.currentStageId);
+      if (!stage) return false;
+      for (const br of (stage.branches || [])) {
+        if (!br.isChoiceBranch || br.choiceKey !== choiceKey) continue;
+        if (br.requiredObjectiveId && !this._isObjDone(st, br.requiredObjectiveId)) return false;
+        this._execBranch(def, stage, st, br);
+        return true;
+      }
+      return false;
+    }
+
+    turnInQuest(id) {
+      const def = this.defMap.get(id), st = this.stateMap.get(id);
+      if (!def || !st || st.state !== "ReadyToTurnIn") return false;
+      this._finalizeCompletion(def, st);
+      return true;
+    }
+
+    claimRewards(id) {
+      const def = this.defMap.get(id), st = this.stateMap.get(id);
+      if (!def || !st || st.state !== "Completed" || st.rewardClaimed) return null;
+      st.rewardClaimed = true;
+      const rewards = (def.rewards || []).map(deepClone);
+      for (const stage of (def.stages || [])) {
+        for (const br of (stage.branches || [])) {
+          if (st.earnedBranchIds.includes(br.branchId)) {
+            for (const r of (br.bonusRewards || [])) rewards.push(deepClone(r));
+          }
+        }
+      }
+      this._emit("reward", { questId: id, completionCount: st.completionCount, rewards });
+      return rewards;
+    }
+
+    tick(dt) {
+      if (!Number.isFinite(dt) || dt <= 0) return;
+      this.worldTimeSeconds += dt;
+      let needRefresh = false;
+      for (const def of this.database.quests) {
+        const st = this.stateMap.get(def.questId);
+        if (!st) continue;
+        if (st.state === "Active") {
+          st.elapsedSeconds += dt;
+          if (def.timeLimitSeconds > 0 && def.failOnTimeout && st.elapsedSeconds >= def.timeLimitSeconds) {
+            st.elapsedSeconds = def.timeLimitSeconds;
+            this._untrack(def.questId);
+            this._transition(st, "Failed", "TimedOut");
+            needRefresh = true;
+          }
+        } else if (st.state === "Completed" && def.isRepeatable && st.remainingCooldownSeconds > 0) {
+          st.remainingCooldownSeconds -= dt;
+          if (st.remainingCooldownSeconds <= 0) {
+            st.remainingCooldownSeconds = 0;
+            if (st.rewardClaimed || !def.rewards || def.rewards.length === 0) {
+              this.resetRepeatableQuest(def.questId, true);
+              needRefresh = true;
+            }
+          }
+        }
+      }
+      if (needRefresh) this.refreshAvailability();
+    }
+
+    exportSnapshot() {
+      return {
+        schemaVersion: this.database.schemaVersion,
+        databaseId: this.database.databaseId,
+        worldTimeSeconds: this.worldTimeSeconds,
+        trackedQuestIds: [...this.trackedQuestIds],
+        globalOutcomeTags: Array.from(this.globalOutcomeTags).sort(),
+        branchUnlockedQuestIds: Array.from(this.branchUnlockedQuestIds).sort(),
+        questStates: this.database.quests.map(q => deepClone(this.stateMap.get(q.questId)))
+      };
+    }
+
+    importSnapshot(snap, mergeWithDatabase = true) {
+      if (!snap) return;
+      this.worldTimeSeconds = Math.max(0, snap.worldTimeSeconds || 0);
+      this.globalOutcomeTags = new Set(snap.globalOutcomeTags || []);
+      this.branchUnlockedQuestIds = new Set((snap.branchUnlockedQuestIds || []).filter(x => x));
+      const saved = new Map();
+      for (const qs of (snap.questStates || [])) saved.set(qs.questId, deepClone(qs));
+      this.stateMap.clear();
+      for (const def of this.database.quests) {
+        if (saved.has(def.questId)) {
+          const r = saved.get(def.questId);
+          if (r.selectedOutcomeTag) this.globalOutcomeTags.add(r.selectedOutcomeTag);
+          this.stateMap.set(def.questId, r);
+        } else {
+          this.stateMap.set(def.questId, {
+            questId: def.questId, state: "Locked", currentStageId: "", currentObjectiveIndex: 0,
+            elapsedSeconds: 0, remainingCooldownSeconds: 0, completionCount: 0, rewardClaimed: false,
+            selectedOutcomeTag: "", failureReason: "None", objectiveStates: [], completedStageIds: [], earnedBranchIds: []
+          });
+        }
+      }
+      // Rebuild from earned branch history so older snapshots (without branchUnlockedQuestIds) still restore unlocks.
+      for (const def of this.database.quests) {
+        const st = this.stateMap.get(def.questId);
+        const earned = (st && st.earnedBranchIds) || [];
+        for (const stage of (def.stages || [])) {
+          for (const br of (stage.branches || [])) {
+            if (br.branchId && earned.includes(br.branchId)) {
+              for (const uq of (br.unlockQuestIds || [])) { if (uq) this.branchUnlockedQuestIds.add(uq); }
+            }
+          }
+        }
+      }
+      this.trackedQuestIds = [];
+      for (const qid of (snap.trackedQuestIds || [])) {
+        if (this.trackedQuestIds.length >= this.maxTrackedQuests) break;
+        const st = this.stateMap.get(qid);
+        if (st && (st.state === "Active" || st.state === "ReadyToTurnIn") && !this.trackedQuestIds.includes(qid)) {
+          this.trackedQuestIds.push(qid);
+        }
+      }
+      if (mergeWithDatabase) this.refreshAvailability();
+    }
+
+    _applyProgress(type, key, value, isAbs) {
+      let count = 0;
+      for (const def of this.database.quests) {
+        const st = this.stateMap.get(def.questId);
+        if (!st || st.state !== "Active") continue;
+        const stage = this._findStage(def, st.currentStageId);
+        if (!stage) continue;
+        for (let o = 0; o < stage.objectives.length; o++) {
+          const obj = stage.objectives[o];
+          if (obj.type !== type || obj.targetKey !== key) continue;
+          if (!this._isEligible(stage, st, o)) continue;
+          if (this._updateObj(def, stage, st, o, value, isAbs)) {
+            count++;
+            if (st.state !== "Active" || st.currentStageId !== stage.stageId) break;
+          }
+        }
+      }
+      return count;
+    }
+
+    _isEligible(stage, st, idx) {
+      if (stage.progressionMode === "Parallel") return true;
+      if (stage.objectives[idx].isOptional) return true;
+      return idx === st.currentObjectiveIndex;
+    }
+
+    _updateObj(def, stage, st, idx, val, isAbs) {
+      const obj = stage.objectives[idx];
+      const prog = st.objectiveStates.find(x => x.objectiveId === obj.objectiveId);
+      if (!prog) return false;
+      const prev = prog.currentCount;
+      const target = obj.targetCount > 0 ? obj.targetCount : 1;
+      let next = isAbs ? val : prev + val;
+      if (next < prev && !obj.allowDecrement && obj.type !== "CustomCondition") return false;
+      next = Math.max(0, Math.min(target, next));
+      if (next === prev) return false;
+      prog.currentCount = next;
+      prog.targetCount = target;
+      prog.isCompleted = next >= target;
+      if (prog.isCompleted && obj.branchTag) this.globalOutcomeTags.add(obj.branchTag);
+      this._emit("progress", { questId: def.questId, stageId: stage.stageId, objectiveId: obj.objectiveId, prev, current: next, target, isCompleted: prog.isCompleted });
+      if (stage.progressionMode === "Sequential" && prog.isCompleted && idx === st.currentObjectiveIndex) {
+        st.currentObjectiveIndex = this._nextSeqIdx(stage, st, idx + 1);
+      }
+      if (prog.isCompleted) {
+        for (const br of (stage.branches || [])) {
+          if (!br.isChoiceBranch && br.requiredObjectiveId === obj.objectiveId) {
+            this._execBranch(def, stage, st, br);
+            return true;
+          }
+        }
+      }
+      if (this._allRequiredDone(stage, st) && !(stage.branches || []).some(b => b.isChoiceBranch)) {
+        this._advanceDefault(def, stage, st);
+      }
+      return true;
+    }
+
+    _execBranch(def, fromStage, st, br) {
+      if (!st.completedStageIds.includes(fromStage.stageId)) st.completedStageIds.push(fromStage.stageId);
+      if (br.branchId && !st.earnedBranchIds.includes(br.branchId)) st.earnedBranchIds.push(br.branchId);
+      if (br.outcomeTag) { st.selectedOutcomeTag = br.outcomeTag; this.globalOutcomeTags.add(br.outcomeTag); }
+      for (const uq of (br.unlockQuestIds || [])) { if (uq) this.branchUnlockedQuestIds.add(uq); }
+      if (br.nextStageId) {
+        const nextStg = this._findStage(def, br.nextStageId);
+        if (nextStg) {
+          this._enterStage(def, st, nextStg);
+          this._emit("stage", { questId: def.questId, fromStageId: fromStage.stageId, toStageId: nextStg.stageId, branchId: br.branchId, outcomeTag: br.outcomeTag });
+          this.refreshAvailability();
+          return;
+        }
+      }
+      this._emit("stage", { questId: def.questId, fromStageId: fromStage.stageId, toStageId: "", branchId: br.branchId, outcomeTag: br.outcomeTag });
+      this._moveTurnInOrComplete(def, st);
+      this.refreshAvailability();
+    }
+
+    _advanceDefault(def, fromStage, st) {
+      if (!st.completedStageIds.includes(fromStage.stageId)) st.completedStageIds.push(fromStage.stageId);
+      if (fromStage.defaultNextStageId) {
+        const nextStg = this._findStage(def, fromStage.defaultNextStageId);
+        if (nextStg) {
+          this._enterStage(def, st, nextStg);
+          this._emit("stage", { questId: def.questId, fromStageId: fromStage.stageId, toStageId: nextStg.stageId, branchId: "", outcomeTag: "" });
+          return;
+        }
+      }
+      this._emit("stage", { questId: def.questId, fromStageId: fromStage.stageId, toStageId: "", branchId: "", outcomeTag: "" });
+      this._moveTurnInOrComplete(def, st);
+    }
+
+    _moveTurnInOrComplete(def, st) {
+      if (def.autoTurnIn) this._finalizeCompletion(def, st);
+      else this._transition(st, "ReadyToTurnIn", "None");
+    }
+
+    _finalizeCompletion(def, st) {
+      st.completionCount++;
+      st.remainingCooldownSeconds = (def.isRepeatable && def.repeatCooldownSeconds > 0) ? def.repeatCooldownSeconds : 0;
+      this._untrack(def.questId);
+      this._transition(st, "Completed", "None");
+      this.refreshAvailability();
+    }
+
+    _enterStage(def, st, stage) {
+      st.currentStageId = stage.stageId;
+      st.objectiveStates = (stage.objectives || []).map(o => ({
+        objectiveId: o.objectiveId, currentCount: 0, targetCount: o.targetCount > 0 ? o.targetCount : 1, isCompleted: false
+      }));
+      st.currentObjectiveIndex = this._nextSeqIdx(stage, st, 0);
+    }
+
+    _nextSeqIdx(stage, st, start) {
+      for (let i = start; i < stage.objectives.length; i++) {
+        if (!stage.objectives[i].isOptional && !this._isObjDone(st, stage.objectives[i].objectiveId)) return i;
+      }
+      return stage.objectives.length;
+    }
+
+    _allRequiredDone(stage, st) {
+      let req = 0;
+      for (const o of (stage.objectives || [])) {
+        if (o.isOptional) continue;
+        req++;
+        if (!this._isObjDone(st, o.objectiveId)) return false;
+      }
+      return req > 0;
+    }
+
+    _isObjDone(st, objId) {
+      const p = st.objectiveStates.find(x => x.objectiveId === objId);
+      return !!(p && p.isCompleted);
+    }
+
+    _prereqsMet(def) {
+      // A branch's unlockQuestIds grants availability even when normal prerequisites are unmet.
+      if (this.branchUnlockedQuestIds.has(def.questId)) return true;
+      for (const tag of (def.requiredOutcomeTags || [])) {
+        if (tag && !this.globalOutcomeTags.has(tag)) return false;
+      }
+      const list = def.prerequisiteQuestIds || [];
+      if (list.length === 0) return true;
+      if (def.prerequisiteMode === "Any") {
+        return list.some(pid => { const pst = this.stateMap.get(pid); return pst && pst.completionCount > 0; });
+      }
+      return list.every(pid => { const pst = this.stateMap.get(pid); return pst && pst.completionCount > 0; });
+    }
+
+    _blockedByExcl(def) {
+      const isAct = id => { const s = this.stateMap.get(id); return s && (s.state === "Active" || s.state === "ReadyToTurnIn" || s.state === "Completed"); };
+      if ((def.mutuallyExclusiveQuestIds || []).some(isAct)) return true;
+      for (const other of this.database.quests) {
+        if (other.questId !== def.questId && (other.mutuallyExclusiveQuestIds || []).includes(def.questId) && isAct(other.questId)) return true;
+      }
+      return false;
+    }
+
+    _enforceExclusions(acceptedId) {
+      const acc = this.defMap.get(acceptedId);
+      for (const other of this.database.quests) {
+        if (other.questId === acceptedId) continue;
+        const excl = (acc.mutuallyExclusiveQuestIds || []).includes(other.questId) || (other.mutuallyExclusiveQuestIds || []).includes(acceptedId);
+        if (!excl) continue;
+        const ost = this.stateMap.get(other.questId);
+        if (ost.state === "Active" || ost.state === "ReadyToTurnIn") {
+          this._untrack(other.questId);
+          this._transition(ost, "Failed", "MutuallyExcluded");
+        } else if (ost.state === "Available") {
+          this._transition(ost, "Locked", "None");
+        }
+      }
+    }
+
+    _resolveStartStage(def) {
+      if (!def.stages || def.stages.length === 0) return null;
+      return (def.startStageId && this._findStage(def, def.startStageId)) || def.stages[0];
+    }
+
+    _findStage(def, stageId) { return (def.stages || []).find(s => s.stageId === stageId) || null; }
+
+    _untrack(id) {
+      const i = this.trackedQuestIds.indexOf(id);
+      if (i >= 0) { this.trackedQuestIds.splice(i, 1); this._emit("tracked", { questId: id, isTracked: false }); }
+    }
+
+    _transition(st, next, reason) {
+      const prev = st.state;
+      if (prev === next && st.failureReason === reason) return;
+      st.state = next; st.failureReason = reason;
+      this._emit("state", { questId: st.questId, prev, next, reason });
+    }
+  }
+
+  // Expose parity API
+  window.QuestLedger = {
+    createRpgSampleDatabase,
+    QuestEngine,
+    QuestValidator,
+    serializeDatabase,
+    serializeSnapshot,
+    exportQuestsToCsv
+  };
+
+  // === UI STATE & BINDING ===
+  let engine = null;
+  let selectedQuestId = "q_main_01_awakening";
+  let activeFilter = "All";
+  let flawlessGuard = true;
+  let logs = [];
+  let claimedBag = [];
+
+  function addLog(msg) {
+    logs.unshift("[" + engine.worldTimeSeconds.toFixed(1) + "s] " + msg);
+    if (logs.length > 40) logs.pop();
+  }
+
+  function initEngine() {
+    engine = new QuestEngine(createRpgSampleDatabase(), 5);
+    logs = [];
+    claimedBag = [];
+    engine.registerCondition("cond.no_damage", () => flawlessGuard);
+    engine.on("state", e => addLog("State: " + e.questId + " " + e.prev + " -> " + e.next + (e.reason !== "None" ? " (" + e.reason + ")" : "")));
+    engine.on("progress", e => addLog("Progress: " + e.questId + "/" + e.objectiveId + " " + e.current + "/" + e.target));
+    engine.on("stage", e => addLog("Stage: " + e.questId + " " + e.fromStageId + " -> " + (e.toStageId || "END") + (e.outcomeTag ? " [" + e.outcomeTag + "]" : "")));
+    engine.on("reward", e => {
+      for (const r of e.rewards) claimedBag.push(r.displayName);
+      addLog("Claimed " + e.rewards.length + " reward(s) for " + e.questId);
+    });
+    addLog("QuestLedger Pro initialized with 12 RPG quests.");
+    renderAll();
+  }
+
+  function renderAll() {
+    document.getElementById("stat-time").textContent = engine.worldTimeSeconds.toFixed(1) + "s";
+    const states = engine.database.quests.map(q => engine.getQuestState(q.questId));
+    document.getElementById("stat-active").textContent = states.filter(s => s.state === "Active" || s.state === "ReadyToTurnIn").length;
+    document.getElementById("stat-completed").textContent = states.filter(s => s.state === "Completed").length;
+    document.getElementById("quest-count").textContent = engine.database.quests.length;
+
+    // Quest List
+    const listEl = document.getElementById("quest-list");
+    listEl.innerHTML = "";
+    for (const def of engine.database.quests) {
+      const st = engine.getQuestState(def.questId);
+      if (activeFilter === "Active" && st.state !== "Active" && st.state !== "ReadyToTurnIn") continue;
+      if (activeFilter === "Available" && st.state !== "Available") continue;
+      if (activeFilter === "Completed" && st.state !== "Completed") continue;
+      if (activeFilter === "Locked" && st.state !== "Locked") continue;
+
+      const btn = document.createElement("button");
+      btn.className = "quest-item" + (def.questId === selectedQuestId ? " selected" : "");
+      btn.innerHTML =
+        '<div class="quest-item-top"><span class="quest-title">' + def.title + '</span><span class="badge b-' + st.state + '">' + st.state + '</span></div>' +
+        '<div class="quest-meta">' + def.category + " · Lv." + def.recommendedLevel + " · " + def.questId + "</div>";
+      btn.onclick = () => { selectedQuestId = def.questId; renderAll(); };
+      listEl.appendChild(btn);
+    }
+
+    // Selected Quest Detail
+    const detailEl = document.getElementById("quest-detail");
+    const def = engine.getQuestDefinition(selectedQuestId);
+    const st = engine.getQuestState(selectedQuestId);
+    if (!def || !st) { detailEl.innerHTML = "<p>Select a quest.</p>"; return; }
+
+    let html =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '<h3 style="margin:0;font-size:17px;">' + def.title + '</h3>' +
+      '<span class="badge b-' + st.state + '">' + st.state + '</span></div>' +
+      '<p style="color:var(--muted);margin:6px 0 10px 0;">' + def.summary + '</p>' +
+      '<div style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:10px;">' +
+      'ID: ' + def.questId + ' | Giver: ' + def.questGiver + ' | Cat: ' + def.category +
+      (def.timeLimitSeconds > 0 ? (' | Timer: ' + Math.max(0, def.timeLimitSeconds - st.elapsedSeconds).toFixed(1) + 's / ' + def.timeLimitSeconds + 's') : '') +
+      (def.isRepeatable ? (' | Cooldown: ' + st.remainingCooldownSeconds.toFixed(1) + 's') : '') +
+      '</div>';
+
+    // Action buttons
+    html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">';
+    if (st.state === "Available" || st.state === "Abandoned") html += '<button class="btn primary" id="act-accept">Accept Quest</button>';
+    if (st.state === "Active" || st.state === "ReadyToTurnIn") {
+      html += '<button class="btn" id="act-pin">' + (engine.isQuestTracked(def.questId) ? "Unpin HUD" : "Pin to HUD") + '</button>';
+      html += '<button class="btn danger" id="act-abandon">Abandon</button>';
+      html += '<button class="btn danger" id="act-fail">Fail</button>';
+    }
+    if (st.state === "ReadyToTurnIn") html += '<button class="btn success" id="act-turnin">Turn In Quest</button>';
+    if (st.state === "Completed" && !st.rewardClaimed) html += '<button class="btn success" id="act-claim">Claim Rewards</button>';
+    if (def.isRepeatable && st.state === "Completed" && st.remainingCooldownSeconds <= 0) html += '<button class="btn" id="act-repeat">Reset Repeatable</button>';
+    html += '</div>';
+
+    // Objectives & Branch Choices
+    if (st.state === "Active" || st.state === "ReadyToTurnIn") {
+      const stage = def.stages.find(s => s.stageId === st.currentStageId) || def.stages[0];
+      html += '<div style="font-weight:700;margin-bottom:6px;">Stage: ' + stage.title + ' (' + stage.progressionMode + ')</div>';
+      for (const op of st.objectiveStates) {
+        const oDef = stage.objectives.find(o => o.objectiveId === op.objectiveId) || { description: op.objectiveId, isOptional: false };
+        const pct = Math.min(100, Math.round((op.currentCount / Math.max(1, op.targetCount)) * 100));
+        html +=
+          '<div class="obj-row"><div class="obj-top"><span>' + oDef.description + (oDef.isOptional ? ' <em>(Optional)</em>' : '') + '</span>' +
+          '<span style="font-family:var(--mono);">' + op.currentCount + '/' + op.targetCount + (op.isCompleted ? ' ✓' : '') + '</span></div>' +
+          '<div class="bar"><div class="bar-fill' + (op.isCompleted ? ' done' : '') + '" style="width:' + pct + '%"></div></div></div>';
+      }
+      if (st.state === "Active" && stage.branches && stage.branches.length > 0) {
+        html += '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">';
+        for (const br of stage.branches) {
+          if (br.isChoiceBranch) {
+            html += '<button class="btn primary branch-btn" data-choice="' + br.choiceKey + '">Choice: ' + br.label + '</button>';
+          }
+        }
+        html += '</div>';
+      }
+    }
+
+    detailEl.innerHTML = html;
+    const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = () => { fn(); renderAll(); }; };
+    bind("act-accept", () => engine.acceptQuest(def.questId));
+    bind("act-pin", () => engine.setQuestTracked(def.questId, !engine.isQuestTracked(def.questId)));
+    bind("act-abandon", () => engine.abandonQuest(def.questId));
+    bind("act-fail", () => engine.failQuest(def.questId));
+    bind("act-turnin", () => engine.turnInQuest(def.questId));
+    bind("act-claim", () => engine.claimRewards(def.questId));
+    bind("act-repeat", () => engine.resetRepeatableQuest(def.questId));
+    detailEl.querySelectorAll(".branch-btn").forEach(b => {
+      b.onclick = () => {
+        const ok = engine.selectBranchChoice(def.questId, b.dataset.choice);
+        if (!ok) addLog("Choice '" + b.dataset.choice + "' blocked until required objective completes.");
+        renderAll();
+      };
+    });
+
+    // HUD Tracker
+    document.getElementById("hud-count").textContent = engine.trackedQuestIds.length + "/" + engine.maxTrackedQuests;
+    const hudEl = document.getElementById("hud-list");
+    hudEl.innerHTML = engine.trackedQuestIds.length === 0
+      ? '<div style="color:var(--muted);font-size:12px;">No pinned quests.</div>'
+      : engine.trackedQuestIds.map(qid => {
+          const d = engine.getQuestDefinition(qid), s = engine.getQuestState(qid);
+          const progText = s.objectiveStates.map(o => o.objectiveId + ": " + o.currentCount + "/" + o.targetCount).join(" · ");
+          return '<div class="hud-item"><div style="font-weight:700;font-size:13px;">' + d.title + ' <span class="badge b-' + s.state + '">' + s.state + '</span></div>' +
+            '<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px;">' + progText + '</div></div>';
+        }).join("");
+
+    document.getElementById("outcome-tags").textContent = engine.globalOutcomeTags.size ? Array.from(engine.globalOutcomeTags).sort().join(", ") : "None";
+    document.getElementById("reward-bag").textContent = claimedBag.length ? claimedBag.join(" · ") : "No rewards claimed yet.";
+    document.getElementById("event-log").innerHTML = logs.map(l => '<div class="log-line">' + l + '</div>').join("");
+
+    // Graph View
+    document.getElementById("graph-view").innerHTML = engine.database.quests.map(q => {
+      const deps = q.prerequisiteQuestIds.length ? "(" + q.prerequisiteMode + ") " + q.prerequisiteQuestIds.join(", ") : "Root";
+      const excl = q.mutuallyExclusiveQuestIds.length ? " | Excludes: " + q.mutuallyExclusiveQuestIds.join(", ") : "";
+      return "• <strong>" + q.questId + "</strong> &larr; " + deps + excl;
+    }).join("<br/>");
+  }
+
+  function renderValidation(db) {
+    const issues = QuestValidator.validate(db);
+    const el = document.getElementById("val-results");
+    if (issues.length === 0) {
+      el.innerHTML = '<div class="issue-row iss-Info">[PASS] 0 validation issues found across ' + db.quests.length + ' quests.</div>';
+    } else {
+      el.innerHTML = issues.map(i => '<div class="issue-row iss-' + i.severity + '">[' + i.severity + '][' + i.code + '] ' + i.questId + ': ' + i.message + '</div>').join("");
+    }
+  }
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["journal", "validator", "io"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
+      if (btn.dataset.tab === "validator") renderValidation(engine.database);
+    };
+  });
+
+  // Filters
+  document.querySelectorAll("#filter-bar .btn").forEach(btn => {
+    btn.onclick = () => {
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll("#filter-bar .btn").forEach(b => b.classList.toggle("active-filter", b === btn));
+      renderAll();
+    };
+  });
+
+  // Sim buttons
+  const bindSim = (id, fn) => { document.getElementById(id).onclick = () => { fn(); renderAll(); }; };
+  bindSim("btn-reset", initEngine);
+  bindSim("sim-tavern", () => engine.reportFlag("flag.duskwatch_tavern", true));
+  bindSim("sim-dummy", () => engine.reportCounter("combat.training_dummy", 1));
+  bindSim("sim-scout", () => engine.reportCounter("enemy.bandit_scout", 1));
+  bindSim("sim-brazier", () => engine.reportFlag("flag.caravan_brazier", true));
+  bindSim("sim-slime", () => engine.reportCounter("enemy.slime", 1));
+  bindSim("sim-herb-add", () => engine.reportCollect("item.moonleaf", 1));
+  bindSim("sim-herb-drop", () => engine.reportCollect("item.moonleaf", -1));
+  bindSim("sim-east-gate", () => engine.reportFlag("flag.east_gate", true));
+  bindSim("sim-golem", () => engine.reportCounter("enemy.arena_golem", 1));
+  bindSim("sim-vault", () => engine.reportFlag("flag.vault_ledger", true));
+  bindSim("sim-tick15", () => engine.tick(15));
+  bindSim("sim-tick30", () => engine.tick(30));
+  document.getElementById("sim-cond").onclick = () => {
+    flawlessGuard = !flawlessGuard;
+    document.getElementById("sim-cond").textContent = "Flawless Guard: " + (flawlessGuard ? "ON" : "OFF");
+    engine.evaluateConditions();
+    renderAll();
+  };
+
+  // Validator buttons
+  document.getElementById("btn-run-val").onclick = () => renderValidation(engine.database);
+  document.getElementById("btn-test-cycle").onclick = () => {
+    const broken = deepClone(engine.database);
+    broken.quests[0].prerequisiteQuestIds.push("q_main_02_bandit_road");
+    renderValidation(broken);
+  };
+
+  // IO buttons
+  document.getElementById("btn-exp-db").onclick = () => {
+    const s = serializeDatabase(engine.database, true);
+    document.getElementById("io-buffer").value = s;
+    document.getElementById("io-status").textContent = "Exported Database JSON (" + s.length + " bytes).";
+  };
+  document.getElementById("btn-exp-snap").onclick = () => {
+    const s = serializeSnapshot(engine.exportSnapshot(), true);
+    document.getElementById("io-buffer").value = s;
+    document.getElementById("io-status").textContent = "Exported Snapshot JSON (" + s.length + " bytes).";
+  };
+  document.getElementById("btn-imp-snap").onclick = () => {
+    try {
+      const snap = JSON.parse(document.getElementById("io-buffer").value);
+      engine.importSnapshot(snap, true);
+      document.getElementById("io-status").textContent = "Snapshot restored cleanly.";
+      renderAll();
+    } catch (e) {
+      document.getElementById("io-status").textContent = "JSON parse error: " + e.message;
+    }
+  };
+  document.getElementById("btn-exp-csv").onclick = () => {
+    const s = exportQuestsToCsv(engine.database);
+    document.getElementById("io-buffer").value = s;
+    document.getElementById("io-status").textContent = "Exported RFC 4180 CSV (" + s.length + " bytes).";
+  };
+  document.getElementById("btn-copy-io").onclick = () => {
+    navigator.clipboard && navigator.clipboard.writeText(document.getElementById("io-buffer").value);
+    document.getElementById("io-status").textContent = "Copied buffer to clipboard.";
+  };
+
+  initEngine();
+})();
+</script>
+</body>
+</html>
